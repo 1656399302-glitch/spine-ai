@@ -1,0 +1,4 @@
+interface:
+  display_name: "Spine 4.0 骨骼动画制作与交付"
+  short_description: "从 PSD 或拆分图设计骨骼动画，修复关节穿帮并验证 Unity 交付包"
+  default_prompt: "使用 $spine40-animation，按我提供的素材与动作要求制作 Spine 4.0 骨骼动画，检查关节、循环和图集，并交付 Unity 可用的文件。"
