@@ -213,8 +213,7 @@ import { RIG_BONE_INHERIT } from './src/rig.ts';
  * `TY34`–`TY35` the deal and shards dealt two ways. `--tally-out <file>` beside
  * `--merge` writes the merged run's document — the commit, every shard's exit,
  * the merge's exit and the census — on every way a merge that read its
- * documents ends (issue #1249); `scripts/prepublish_gate.ts` reads it, and
- * `TY46` holds that reader to the writer's own document. `--memory-base-children
+ * documents ends (issue #1249). `--memory-base-children
  * [<file>]` has a green merge write the children's half of its platform's
  * memory-base entry off the shards' documents, leaving the parent's (issue
  * #1144); `TY41` holds that write to the documents and a red merge to none.
@@ -237,7 +236,6 @@ import { RIG_BONE_INHERIT } from './src/rig.ts';
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
-  chmodSync,
   cpSync,
   existsSync,
   lstatSync,
@@ -252,7 +250,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 // Imported for the gates that read this file as CODE rather than as text, and
 // the reason each is worth a parser: one has to find the condition GOVERNING a
 // row, and that condition reaches the row through an `if`, through the branch of
@@ -321,8 +319,7 @@ import { modelRegionJoinsWith, type SlotKeyWalk } from './src/assertions/model/r
 import { modelSkeletonRoster } from './src/assertions/model/skeleton_roster.ts';
 import { modelBoneTimelines } from './src/assertions/model/bone_timelines.ts';
 import { modelEventKeys } from './src/assertions/model/event_keys.ts';
-import { MERGED_TALLY_SPEC, PREPUBLISH_TALLY_VARIABLE, tallyDecision, treeHead, selftestSourceDigest, treeOf, type MergedTally, type TallyTree, type TallyDecision } from './scripts/prepublish_gate.ts';
-import { selftestPopulationFaults } from './scripts/selftest_population.ts';
+import { MERGED_TALLY_SPEC, treeHead, selftestSourceDigest, type MergedTally, selftestPopulationFaults } from './scripts/selftest_population.ts';
 import { modelRigFacts, RIG_FACT_FAMILIES, rigFactsDerivations, rigFactsSpelling, type DerivationTally, type RigFactFamily, type RigFacts } from './tools/rig_facts.ts';
 import { type Fixture } from './fixtures/public.ts';
 import { decodePng, PNG_SIGNATURE, pngChunk, encodePng } from './tools/plate.ts';
@@ -386,7 +383,7 @@ const HARNESS_FLAGS: readonly HarnessFlag[] = [
   { spelling: '--only', values: '<suite>[,<suite>…]', arity: 'one', environment: '', passedBy: 'caller', meaning: 'a PARTIAL run of the named suites: exits 2 when green, never a verdict' },
   { spelling: '--cuts', values: '<cuts.json>', arity: 'one', environment: 'RIGC_CUTS', passedBy: 'caller', meaning: 'adds a suite that compiles and gates every cut in that table' },
   { spelling: '--shard', values: '<i>/<n>', arity: 'one', environment: 'RIGC_SHARD', passedBy: 'caller', meaning: 'runs the suites dealt to shard i of n: exits 2 when green, never a verdict' },
-  { spelling: '--tally-out', values: '<file>', arity: 'one', environment: 'RIGC_TALLY_OUT', passedBy: 'caller', meaning: "with --shard: the shard's tally document, which --merge reads; with --merge: the merged run's, which a publish reads" },
+  { spelling: '--tally-out', values: '<file>', arity: 'one', environment: 'RIGC_TALLY_OUT', passedBy: 'caller', meaning: "with --shard: the shard's tally document, which --merge reads; with --merge: the merged run's report" },
   { spelling: '--merge', values: '<file>…', arity: 'one or more', environment: '', passedBy: 'caller', meaning: "every shard's tally document merged: the verdict" },
   { spelling: '--shards-base', values: '[<file>]', arity: 'optional', environment: '', passedBy: 'caller', meaning: 'with --merge: a green merge writes the durations base, to <file> or over the tracked one' },
   { spelling: '--memory-base', values: '', arity: 'none', environment: '', passedBy: 'caller', meaning: "a green one-process full run writes its platform and Bun line's row of the memory base" },
@@ -618,10 +615,7 @@ function parseShardSpec(value: string): ShardSpec | string {
 
 /**
  * The value a flag names, from the command line or else from its environment
- * variable — `RIGC_CUTS`'s precedent, and the reason CI's step can stay
- * `bun run selftest` (`CUR112` holds that exact line) while each matrix job
- * names its own shard. `null` when neither names one; a flag with no value
- * exits 2.
+ * variable. Returns null when neither names one. A flag with no value exits 2.
  */
 function flagOrEnvironment(argv: readonly string[], row: HarnessFlag): string | null {
   const { spelling: flag, environment: variable } = row;
@@ -673,9 +667,7 @@ const SHARD = ((): ShardSpec | null => {
  * `--tally-out <file>` (or `RIGC_TALLY_OUT`): where this process writes its
  * tally document. Under `--shard`, the shard's — the one thing `--merge` reads.
  * Under `--merge` (issue #1249), the merged run's: the commit, the shards'
- * exits and the census `scripts/prepublish_gate.ts` holds before it accepts a
- * sharded run in place of the one-process selftest a publish would otherwise
- * run. Refused with neither: a one-process run's tally is its summary.
+ * exits and the census. A one-process run reports its tally in the summary.
  */
 const TALLY_OUT = ((): string | null => {
   const value = flagOrEnvironment(process.argv.slice(2), readerOf('--tally-out'));
@@ -7957,7 +7949,7 @@ interface ShardOutside {
  * `selftest.ts`), so the word moved because a field was added, not to keep an
  * old reader out. `/5` since issue #1249: the document states the commit its
  * checkout was at, which the merge holds equal across the shards and writes
- * into the merged document a publish reads.
+ * into the merged document.
  */
 const SHARD_DOCUMENT_SPEC = 'selftest-shard/5';
 
@@ -8046,9 +8038,8 @@ function shardDocument(
 }
 
 /**
- * The merged run's document (`--merge … --tally-out`, issue #1249): what
- * `scripts/prepublish_gate.ts` holds before a publish accepts this run in place
- * of a one-process selftest. Every figure is read off the replay the merge just
+ * The merged run's document (`--merge … --tally-out`, issue #1249).
+ * Every figure is read off the replay the merge just
  * made — each suite's block from the shard that ran it, each shard's exit from
  * its own document — and `exit` is the code this process is about to end with,
  * so a red merge writes a red document rather than none.
@@ -11555,6 +11546,19 @@ function runRunTallySuite(live: RunTally): number {
         ...(mergedEnd.includes('verdict: 1') ? [] : [`the merge ends on ${mergedEnd[mergedEnd.length - 1]}, not a red verdict`]),
         ...(mergedEnd.some((line) => line.startsWith('floor: ')) ? [`the merge's floor faulted on a red shard: ${mergedEnd.filter((l) => l.startsWith('floor: ')).join('; ')}`] : []),
       ];
+      // The local --merge --tally-out report must identify the same failing shard.
+      const replay = merged.tally.replay;
+      if (replay === null) {
+        probes.push('missing merge replay');
+      } else {
+        const report = mergedTallyDocument(merged.tally, replay, SOURCE, 1);
+        const beta = report.suites.find((suite) => suite.suite === 'beta');
+        if (report.spec !== 'selftest-merged/1' || report.source !== SOURCE || report.shards.length !== 3 ||
+            report.cases !== KEYS.length || report.fails !== 1 || report.exit !== 1 ||
+            beta?.shard !== 2 || beta.fails !== 1 || report.shards.find((shard) => shard.i === 2)?.exit !== 1) {
+          probes.push(`unexpected merged report: ${JSON.stringify(report)}`);
+        }
+      }
       // The exit a shard wrote is held to its own record: a document claiming green over a failure is named.
       const forged = shardsOf(3, 'beta');
       forged[1] = { ...forged[1], doc: { ...forged[1].doc, exit: 2 } };
@@ -12040,223 +12044,6 @@ function runRunTallySuite(live: RunTally): number {
         ),
         'issue #1128: the deal now depends on a file, and two shards that read two versions of it would each run what it believes ' +
           'is its own; the merge reads who owns a suite off the documents and refuses them when they disagree',
-      );
-    }
-
-    // --- TY46: the publish's tally reader accepts the merge's own document and refuses each plant by name (issue #1249) --
-    //
-    // `prepublishOnly` accepts a merged tally in place of the one-process
-    // selftest only when `tallyDecision` holds it to the tree being published.
-    // The genuine document is the WRITER's — `mergedTallyDocument` over a
-    // miniature merge of three shards — so the reader and the writer are held to
-    // one shape here rather than each to a description of it. Every plant is one
-    // edit of that document and has to come back refused under its own name.
-    // A bounded subprocess below also calls the async coverage checker and
-    // reader entry with generated source/API/Git contexts and a command trace.
-    {
-      const probes: string[] = [];
-      const read: string[] = [];
-      const merged = miniature({ given: shardsOf(3) });
-      const replay = merged.tally.replay;
-      if (merged.refusal !== null || replay === null) {
-        probes.push(`the miniature merge of 3 shards did not replay: ${merged.refusal ?? 'no replay'}`);
-      } else {
-        const written = mergedTallyDocument(merged.tally, replay, SOURCE, 0);
-        // The writer states this checkout's commit; where there is none (no git), a stated one stands in, and the detail says so.
-        const STATED = '0123456789abcdef0123456789abcdef01234567';
-        const head = written.commit ?? STATED;
-        if (written.commit === null) read.push(`no commit could be read here, so ${STATED.slice(0, 12)}… stands in for it on the document and its shards`);
-        const genuine: MergedTally = JSON.parse(JSON.stringify({ ...written, commit: head, shards: written.shards.map((shard) => ({ ...shard, commit: shard.commit ?? STATED })) })) as MergedTally;
-        const tree: TallyTree = { head, dirty: [], source: SOURCE };
-        const path = 'ty46/selftest_merged.json';
-        const accepted = tallyDecision(genuine, path, tree);
-        if (!accepted.accepted) probes.push(`the merge's own document was refused: ${accepted.reasons.join('; ')}`);
-        else if (accepted.line !== `accepted tally ${path} for ${head}: ${genuine.registered.length} suites, ${genuine.cases} case lines, 0 FAIL`) probes.push(`the accepted line reads ${JSON.stringify(accepted.line)}`);
-        else read.push(`the merge's own document of ${genuine.shards.length} shards is accepted: "${accepted.line}"`);
-        const copy = (): MergedTally => JSON.parse(JSON.stringify(genuine)) as MergedTally;
-        const lastShard = genuine.shards.length;
-        const firstShardSuite = genuine.suites.findIndex((suite) => suite.shard === 1);
-        const plants: Array<[string, string, () => { doc: unknown; tree?: TallyTree }]> = [
-          ['another commit', 'TALLY_COMMIT', () => ({ doc: genuine, tree: { ...tree, head: 'f'.repeat(40) } })],
-          ['no HEAD to hold it to', 'TALLY_COMMIT', () => ({ doc: genuine, tree: { ...tree, head: null } })],
-          ['a shard at another commit', 'TALLY_COMMIT', () => {
-            const doc = copy();
-            doc.shards[0].commit = 'e'.repeat(40);
-            return { doc };
-          }],
-          ['a tree changed against its commit', 'TALLY_DIRTY', () => ({ doc: genuine, tree: { ...tree, dirty: [' M src/compile.ts'] } })],
-          ['another selftest.ts', 'TALLY_SOURCE', () => ({ doc: genuine, tree: { ...tree, source: 'another-source' } })],
-          ['a red shard', 'TALLY_SHARD_RED', () => {
-            const doc = copy();
-            doc.shards[0].exit = 1;
-            return { doc };
-          }],
-          ['a shard missing', 'TALLY_SHARD_MISSING', () => {
-            const doc = copy();
-            doc.shards = doc.shards.filter((shard) => shard.i !== lastShard);
-            return { doc };
-          }],
-          ['the merge exit forged to 1', 'TALLY_MERGE_EXIT', () => {
-            const doc = copy();
-            doc.exit = 1;
-            return { doc };
-          }],
-          ['a FAIL under a shard exit forged to 2', 'TALLY_FORGED', () => {
-            const doc = copy();
-            if (firstShardSuite !== -1) doc.suites[firstShardSuite].fails = 1;
-            return { doc };
-          }],
-          ['a suite missing', 'TALLY_SUITE_MISSING', () => {
-            const doc = copy();
-            doc.suites = doc.suites.slice(1);
-            return { doc };
-          }],
-          ['another format word', 'TALLY_SPEC', () => ({ doc: { ...copy(), spec: 'selftest-shard/5' } })],
-        ];
-        for (const [what, code, plant] of plants) {
-          const made = plant();
-          const decision = tallyDecision(made.doc, path, made.tree ?? tree);
-          if (decision.accepted) probes.push(`"${what}" was accepted: ${decision.line}`);
-          else if (!decision.reasons.some((reason) => reason.startsWith(`${code}: `))) probes.push(`"${what}" was refused as [${decision.reasons.join('; ')}], not ${code}`);
-          else read.push(`${what} -> ${code}`);
-        }
-        // The merge's own refusal (issue #1249): two shards' documents at two commits are two runs.
-        const pair = shardsOf(2);
-        const split = [pair[0], { ...pair[1], doc: { ...pair[1].doc, commit: pair[1].doc.commit === 'd'.repeat(40) ? 'c'.repeat(40) : 'd'.repeat(40) } }];
-        const splitRefusals = mergeRefusals(split, SOURCE);
-        if (mergeRefusals(pair, SOURCE).length > 0) probes.push(`a fair pair of shards was refused: ${mergeRefusals(pair, SOURCE).join('; ')}`);
-        else if (!splitRefusals.some((r) => r.includes('were written at 2 commits'))) probes.push(`two shards at two commits were refused as [${splitRefusals.join('; ') || 'nothing'}]`);
-        else read.push('two shards at two commits are refused by the merge');
-        // The legacy tally variable is named here so a rename is read.
-        if (PREPUBLISH_TALLY_VARIABLE !== 'RIGC_PREPUBLISH_TALLY') probes.push(`the reader reads ${PREPUBLISH_TALLY_VARIABLE}, which no workflow sets`);
-
-        // Generated regression inputs, separate from the authentic-run measurements.
-        const coverageRoot = mkdtempSync(join(harnessTemp(), 'rigc-ty46-coverage-'));
-        try {
-          const workflowDir = join(coverageRoot, '.github', 'workflows');
-          const bin = join(coverageRoot, 'bin');
-          mkdirSync(workflowDir, { recursive: true });
-          mkdirSync(bin);
-          const generatedSource = '// generated TY46 validation input\n';
-          writeFileSync(join(coverageRoot, 'selftest.ts'), generatedSource);
-          const sibling = join(coverageRoot, 'selftest_sibling.ts');
-          writeFileSync(sibling, '// generated TY46 sibling input\n');
-          const sourceHash = selftestSourceDigest(coverageRoot);
-          const documents = Array.from({ length: genuine.n }, (_, index) => {
-            const spec = { i: index + 1, n: genuine.n };
-            return document(miniature({ shard: spec }), spec, `shard-${spec.i}.json`, sourceHash);
-          });
-          const siblingBefore = readFileSync(sibling);
-          try {
-            writeFileSync(sibling, '// changed TY46 sibling input\n');
-            const changedTree = treeOf(coverageRoot);
-            const changed = tallyDecision({ ...genuine, source: sourceHash, shards: genuine.shards.map((shard) => ({ ...shard, source: sourceHash })) }, path, {
-              ...tree, source: changedTree.source,
-            });
-            const mixedSource = mergeRefusals(documents, changedTree.source);
-            if (changedTree.source !== selftestSourceDigest(coverageRoot) || changedTree.source === sourceHash ||
-              changed.accepted || !changed.reasons.some((reason) => reason.startsWith('TALLY_SOURCE:')) ||
-              !mixedSource.some((reason) => reason.includes('shards of two trees')) ||
-              readFileSync(join(coverageRoot, 'selftest.ts'), 'utf8') !== generatedSource) {
-              probes.push('editing only a sibling failed to invalidate both the merge and publish source binding');
-            } else read.push('editing only a sibling invalidates both the merge and publish source binding');
-          } finally {
-            writeFileSync(sibling, siblingBefore);
-          }
-          const generatedMerge = miniature({ given: documents });
-          if (generatedMerge.refusal !== null || generatedMerge.tally.replay === null) {
-            throw new Error(`generated coverage merge failed: ${generatedMerge.refusal ?? 'no replay'}`);
-          }
-          const generated = mergedTallyDocument(generatedMerge.tally, generatedMerge.tally.replay, sourceHash, 0);
-          generated.commit = head;
-          for (const shard of generated.shards) shard.commit = head;
-          writeFileSync(join(coverageRoot, 'tally.json'), JSON.stringify(generated));
-          writeFileSync(join(workflowDir, 'ci.yml'), JSON.stringify({ jobs: { selftest: { uses: './.github/workflows/selftest-shards.yml' } } }));
-          writeFileSync(join(workflowDir, 'selftest-shards.yml'), JSON.stringify({ jobs: {
-            shard: { name: 'shard ${{ matrix.shard }}', strategy: { matrix: { shard: generated.shards.map(shard => shard.i) } } },
-            test: { steps: [{ run: 'bun run typecheck' }, { run: 'bun run lint' }, { name: 'Merge', run: 'bun selftest.ts --merge shards/*.json' }] },
-          } }));
-          const git = join(bin, 'git');
-          writeFileSync(git, `#!/bin/sh\ncase "$*" in\n'rev-parse HEAD') printf '%s\\n' '${head}';;\n'status --porcelain') :;;\n*) exit 91;;\nesac\n`);
-          chmodSync(git, 0o755);
-          const program = `
-            import { readFileSync } from 'node:fs';
-            import { join } from 'node:path';
-            import { coveredTallyDecision, runPrepublish } from ${JSON.stringify(join(import.meta.dir, 'scripts', 'prepublish_gate.ts'))};
-            const root = process.env.TY46_ROOT;
-            const path = join(root, 'tally.json');
-            const tally = JSON.parse(readFileSync(path, 'utf8'));
-            const context = { repository: 'sample/core', runId: 1, attempt: 1, workflow: '.github/workflows/ci.yml' };
-            const originalRun = { id: 1, run_attempt: 1, path: context.workflow, head_sha: tally.commit,
-              repository: { full_name: context.repository }, head_repository: { full_name: context.repository },
-              status: 'completed', conclusion: 'success' };
-            const names = tally.shards.map(shard => 'selftest / shard ' + shard.i).concat('selftest / test');
-            const originalJobs = { total_count: names.length, jobs: names.map(name => ({ name, run_id: 1,
-              run_attempt: 1, head_sha: tally.commit, status: 'completed', conclusion: 'success',
-              steps: name === 'selftest / test' ? ['Run bun run typecheck', 'Run bun run lint', 'Merge'].map(name =>
-                ({ name, status: 'completed', conclusion: 'success' })) : [] })) };
-            const apiFor = scenario => {
-              const run = structuredClone(originalRun), jobs = structuredClone(originalJobs);
-              if (scenario === 'attempt') run.run_attempt = 2;
-              if (scenario === 'job') { jobs.jobs.shift(); jobs.total_count = jobs.jobs.length; }
-              const steps = jobs.jobs.find(job => job.name === 'selftest / test').steps;
-              if (scenario === 'coverage-short') steps.splice(1, 1);
-              if (scenario === 'step') steps[0].conclusion = 'skipped';
-              let reads = 0;
-              return async route => {
-                if (route.includes('/attempts/')) return jobs;
-                reads++;
-                return scenario === 'requery' && reads > 1 ? { ...run, run_attempt: 2 } : run;
-              };
-            };
-            const rows = [];
-            console.log = () => {};
-            console.error = () => {};
-            for (const scenario of ['valid', 'attempt', 'job', 'coverage-short', 'step', 'requery', 'absent', 'unset', 'exit19']) {
-              const hasTally = !['absent', 'unset', 'exit19'].includes(scenario);
-              const decision = hasTally ? await coveredTallyDecision(root, tally, path, context, apiFor(scenario)) : null;
-              const commands = [];
-              const env = { GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: context.repository, GITHUB_EVENT_NAME: 'push',
-                GITHUB_WORKFLOW_REF: 'sample/core/.github/workflows/release.yml@refs/heads/main',
-                RIGC_PREPUBLISH_TALLY: hasTally ? path : scenario === 'absent' ? join(root, 'absent.json') : undefined };
-              const code = await runPrepublish(root, env, {
-                coverage: (root, doc, path) => coveredTallyDecision(root, doc, path, context, apiFor(scenario)),
-                run: (_root, script) => { commands.push(script); return scenario === 'exit19' && script === 'selftest' ? 19 : 0; },
-              });
-              rows.push({ scenario, decision, commands, code });
-            }
-            process.stdout.write(JSON.stringify(rows));
-          `;
-          const result = spawnSync(process.execPath, ['-e', program], { encoding: 'utf8', timeout: 10000,
-            env: { ...process.env, TY46_ROOT: coverageRoot, PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`, GITHUB_TOKEN: '', GH_TOKEN: '' } });
-          if (result.status !== 0) throw new Error(`coverage subprocess exit ${result.status}: ${result.stderr}`);
-          const rows = JSON.parse(result.stdout) as Array<{ scenario: string; decision: TallyDecision | null; commands: string[]; code: number }>;
-          const expected = ['valid', 'attempt', 'job', 'coverage-short', 'step', 'requery', 'absent', 'unset', 'exit19'];
-          if (rows.map(row => row.scenario).join() !== expected.join()) probes.push('coverage subprocess did not execute the declared scenarios');
-          for (const row of rows) {
-            const calls = row.scenario === 'valid' ? [] : ['typecheck', 'lint', 'selftest'];
-            const exit = row.scenario === 'exit19' ? 19 : 0;
-            if (row.commands.join() !== calls.join() || row.code !== exit) probes.push(`${row.scenario}: entry ran [${row.commands}] and exited ${row.code}`);
-            if (row.scenario === 'valid' && row.decision?.accepted !== true) probes.push('generated covering tally was not accepted');
-            if (['attempt', 'job', 'coverage-short', 'step', 'requery'].includes(row.scenario) &&
-              (row.decision?.accepted !== false || !row.decision.reasons.some(reason => reason.startsWith('TALLY_COVERAGE:')))) {
-              probes.push(`${row.scenario}: coverage refusal was not named TALLY_COVERAGE`);
-            }
-          }
-          read.push(`generated coverage checker and entry: ${rows.map(row => `${row.scenario} -> ${row.commands.length} commands, exit ${row.code}`).join('; ')}`);
-        } catch (error) {
-          probes.push(`generated whole-chain coverage regression: ${error instanceof Error ? error.message : String(error)}`);
-        } finally {
-          rmSync(coverageRoot, { recursive: true, force: true });
-        }
-      }
-      const held = probes.length === 0;
-      say(
-        'TY46_THE_PUBLISH_ACCEPTS_THE_MERGES_OWN_TALLY_AT_ITS_COMMIT_AND_REFUSES_EVERY_OTHER_BY_NAME',
-        held,
-        probeDetail(held, probes, read.join('; ')),
-        'issue #1249: the publish runs the whole selftest in one process unless a merged tally proves the same gate already ran over ' +
-          'exactly this commit; a reader that accepted a red, partial or foreign tally would be a switch that skips the gate',
       );
     }
 
@@ -14819,7 +14606,7 @@ import { runBoneDistSuite } from './selftest/suites/bonedist.ts';
 import { runCheckSuite } from './selftest/suites/check.ts';
 import { runShippedDocSuite } from './selftest/suites/shipped-doc.ts';
 import { runGuideSuite } from './selftest/suites/guide.ts';
-import { BUN_YAML, runCurrencySuite } from './selftest/suites/currency.ts';
+import { runCurrencySuite } from './selftest/suites/currency.ts';
 import { runSkillSurfaceSuite } from './selftest/suites/agent-skill.ts';
 import { runGalleryTranscriptSuite } from './selftest/suites/gallery-transcript.ts';
 import { runSliderReaderSuite } from './selftest/suites/slider-reader.ts';
@@ -15081,9 +14868,7 @@ function main(): void {
     writeFileSync(TALLY_OUT, `${JSON.stringify(doc)}\n`);
     console.log(`selftest: wrote ${TALLY_OUT}: shard ${tally.shard.i}/${tally.shard.n}, ${doc.run.length} suite(s) run, exit ${exit}`);
   };
-  // The merged run's document (issue #1249), written on every way a merge that
-  // read its documents ends, with the exit it ends on: the publish reads the
-  // exit, so a red merge says so in the file rather than leaving no file.
+  // Save the merged report for both successful and failed runs.
   const writeMerged = (exit: number): void => {
     if (tally.replay === null || TALLY_OUT === null) return;
     const doc = mergedTallyDocument(tally, tally.replay, source, exit);
@@ -15474,19 +15259,7 @@ function main(): void {
     'words; and the modules `src/` reaches outside itself against `CLAUDE.md`\'s bullet, whose verdict is ' +
     'deliberately NOT the equality above, because a doctrine naming every `files` entry is the defect rather than ' +
     'the repair (#524, #516) — carrying the clause nothing had ever checked, that `files` ships every module ' +
-    '`src/` reaches. Then the post-publish confirmation (#563), which is the same question about a surface that ' +
-    'had none: the wait that used to sit in a `release.yml` `run:` body, where nothing could ever fire it, driven ' +
-    'here against fake registries on `PATH` — one serving nothing, one serving the version and unable to hand ' +
-    'over its tarball — because a version the registry has not finished processing says nothing about the ' +
-    'package and must not leave the red a broken artifact leaves; and the workflow and RELEASING.md held to what ' +
-    'those two runs printed, the publish job read structurally rather than by step name, so a dispatched re-run ' +
-    'of a confirmation cannot reach it)' +
-    // issue #1482: on a Bun with no `Bun.YAML` the workflow-reading controls each printed a SKIP and a HOLE, and the
-    // summary repeats it — they are not among the figure above and were not checked.
-    (BUN_YAML === null
-      ? `\n  ⚠️ Bun.YAML is absent on Bun ${Bun.version}: every currency control that reads the workflows as YAML ` +
-        'was reported as a SKIP and a HOLE by name rather than checked. A Bun that has Bun.YAML checks them.'
-      : '');
+    '`src/` reaches.)';
   const skillSurface =
     ', + ' + n('agent-skill') + ' agent-skill controls (issue #366 — the surface an agent discovers rigc through: every `skills/*/SKILL.md` ' +
     'carrying the frontmatter the Agent Skills specification requires (a `name` equal to its directory, a ' +

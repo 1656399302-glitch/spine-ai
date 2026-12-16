@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { selftestSourcePaths } from '../../scripts/prepublish_gate.ts';
+import { selftestSourcePaths } from '../../scripts/selftest_population.ts';
 
 type TallyHarnessSources = ReadonlyMap<string, string>;
 

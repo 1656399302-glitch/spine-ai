@@ -139,33 +139,9 @@ Both are opt-in and both are narrow — no trimming, no rotation, no scaling —
 
 rigc runs on [Bun](https://bun.sh) (`engines.bun` declares `>=1.4.0`). The
 package ships its TypeScript sources and Bun runs them, so there is no build step
-and no `dist/` that can drift from the repository it was cut from. What is
-measured is the install itself — pack, install into an empty directory, build,
-render — on Linux, macOS and Windows runners on the Bun `setup-bun` resolves that
-day (the `installs` and `installs-matrix` jobs in
-[`ci.yml`](.github/workflows/ci.yml),
-repository material, not in the npm package); a platform whose leg is red there
-is not one the package is known to run on. The declared `>=1.4.0` floor itself is
-not pinned in CI — older `1.4.x` releases are untested until a report arrives.
-
-From a source checkout, `bun run verify:nova -- --label "<issue + purpose>"
---owner "<who>" --session "<session id>" [--bun <version>]` sends the full
-selftest to the remote job pool (`NOVA_RUN` names the runner, or
-`nova-run.sh` is on PATH). `--bun 1.4.0` selects that exact stable release. Before upload, the hand
-fetches Bun's official `SHASUMS256.txt` and checks that the Linux x64 baseline
-archive is available; on the pool it downloads the pinned archive, verifies its
-SHA-256, checks its executable's version, and puts that private Bun first on PATH
-for corpus fetch and selftest. The remote command's first line is
-`verify:nova: Bun 1.4.0`. The temporary runtime is removed on exit. Without
-`--bun`, the pool's Bun and existing command are unchanged; dependency installation
-still uses the pool runner's installation step. The selftest's exit is returned
-unchanged: selecting a runtime does not promise a green run. Memory ceilings
-remain those of that platform and Bun major.minor's tracked row; a missing
-measurement remains a reported HOLE. Malformed, duplicate or missing
-versions, unavailable releases/assets and unreadable checksums are refused by
-name with exit 2 before upload. Use a published exact `X.Y.Z` (no `v` prefix,
-alias, range or prerelease), or retry a failed network fetch. This is repository
-verification tooling, not an installed `rigc` command or a change to CI's matrix.
+and no `dist/` that can drift from the repository it was cut from.
+From a source checkout, run `bun run smoke` to pack the project, install it
+in an empty directory and test a build on the current platform.
 
 **The canonical npm package is `@rig-c/core`; the command it installs is `rigc`.**
 `rig-c` remains a convenience install name. npm

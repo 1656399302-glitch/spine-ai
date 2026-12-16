@@ -1276,9 +1276,7 @@ function scanDocsQuotes(
  * arriving under the SAME rule. That is narrower and it is not closed: a rule
  * reaching several blocks still hides one of them leaving. Closing it needs a
  * comparison against something that is not this run, which nothing in the tree
- * supplies — see the removal check in `.github/workflows/squash-text.yml`, which is that
- * comparison for a neighbouring population and lives outside the suite for
- * exactly the reason it cannot be built inside one.
+ * supplies.
  */
 function docsQuoteReachFloors(scan: DocsQuoteScan): string[] {
   return floorProbes(
@@ -2113,8 +2111,7 @@ function runDocsQuoteSuite(): { failures: number; holes: number } {
   // That is measured here rather than admitted in prose, so the day a tighter
   // instrument arrives this clause is what it has to contradict. The instrument
   // it wants is a comparison against another revision, which a suite that runs
-  // from a fresh clone with no arguments cannot have — see the removal check in
-  // `.github/workflows/squash-text.yml`.
+  // from a fresh clone with no arguments cannot have.
   const reachProbes: string[] = [];
   const standing = docsQuoteReachFloors(scan);
   const reachedBy = (rule: string): string[] => [

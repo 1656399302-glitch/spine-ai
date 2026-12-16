@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -275,4 +277,70 @@ export function selftestPopulationFaults(root: string, registered: readonly stri
   if (extracted.length > 0) faults.push(...relocatedPathFaults(checkout, extracted));
   faults.push(...selftestRunnerImportFaults(checkout));
   return faults;
+}
+
+/** The merged tally document's format word. */
+export const MERGED_TALLY_SPEC = 'selftest-merged/1';
+
+/** One shard as the merge read it off that shard's own document. */
+export interface MergedTallyShard {
+  i: number;
+  n: number;
+  /** The commit the shard's checkout was at (`git rev-parse HEAD`), or `null` where it could not be read. */
+  commit: string | null;
+  /** Digest of the selftest sources that wrote the shard's document. */
+  source: string;
+  /** The exit the shard wrote into its document: 2 is a green shard, never 0. */
+  exit: number;
+  /** How many suites it ran, and the case lines and FAIL lines over them. */
+  suites: number;
+  cases: number;
+  fails: number;
+}
+
+/** One registered suite of the merged run: who ran it, and what it printed. */
+export interface MergedTallySuite {
+  suite: string;
+  /** The 1-based shard that ran it, or 0 for a suite the merge ran itself (it reads the whole run). */
+  shard: number;
+  cases: number;
+  fails: number;
+}
+
+/** What `--merge … --tally-out <file>` writes, on every way a merge that read its documents ends. */
+export interface MergedTally {
+  spec: string;
+  /** The merge's own checkout (`git rev-parse HEAD`), or `null` where it could not be read. */
+  commit: string | null;
+  /** Digest of the selftest sources that merged — the shards' was held equal to it before the replay. */
+  source: string;
+  /** The shard count every document declared. */
+  n: number;
+  /** The registration list, in order: the full suite set this `selftest.ts` declares. */
+  registered: string[];
+  shards: MergedTallyShard[];
+  /** Per registered suite, in registration order. */
+  suites: MergedTallySuite[];
+  /** Over every suite: the case lines and the FAIL lines. */
+  cases: number;
+  fails: number;
+  /** The exit the merge process ended with: 0 is the verdict "green". */
+  exit: number;
+  platform: string;
+  bun: string;
+}
+
+/** This checkout's commit, or `null` where git cannot say (no git, not a repository). */
+export function treeHead(root: string): string | null {
+  const read = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' });
+  const sha = read.status === 0 ? read.stdout.trim() : '';
+  return /^[0-9a-f]{40}$/.test(sha) ? sha : null;
+}
+
+/** Bind each path to the exact bytes read, in a machine-independent order. */
+export function selftestSourceDigest(root: string): string {
+  const files = selftestSourcePaths(root).map((path) => [
+    path, createHash('sha256').update(readFileSync(join(root, path))).digest('hex'),
+  ]);
+  return createHash('sha256').update(JSON.stringify(files)).digest('hex');
 }

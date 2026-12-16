@@ -1,5 +1,5 @@
 {
-  // Opt-in only — never part of `bun run typecheck`, `prepublishOnly`, or CI.
+  // Opt-in only, separate from `bun run typecheck`.
   // See tsconfig.json's exclude comment (issue #201) for why `bench/runs/**` is
   // out of the repo-wide surface. This config is the other half of that
   // boundary: it makes a run's tooling checkable on demand, both while

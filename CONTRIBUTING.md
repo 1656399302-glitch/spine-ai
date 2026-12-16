@@ -25,7 +25,7 @@ every assertion behaved as written.
 
 ## Before you open a pull request
 
-Three commands, all of them fast, and CI runs the same three:
+Run these checks locally before committing.
 
 ```bash
 bun run typecheck    # bunx tsc --noEmit
@@ -61,7 +61,7 @@ full run. A near miss names the flag when exactly one is one edit away.
   --only <suite>[,<suite>…]        a PARTIAL run of the named suites: exits 2 when green, never a verdict
   --cuts <cuts.json>               adds a suite that compiles and gates every cut in that table (or RIGC_CUTS=<cuts.json>)
   --shard <i>/<n>                  runs the suites dealt to shard i of n: exits 2 when green, never a verdict (or RIGC_SHARD=<i>/<n>)
-  --tally-out <file>               with --shard: the shard's tally document, which --merge reads; with --merge: the merged run's, which a publish reads (or RIGC_TALLY_OUT=<file>)
+  --tally-out <file>               with --shard: the shard's tally document, which --merge reads; with --merge: the merged run's report (or RIGC_TALLY_OUT=<file>)
   --merge <file>…                  every shard's tally document merged: the verdict
   --shards-base [<file>]           with --merge: a green merge writes the durations base, to <file> or over the tracked one
   --memory-base                    a green one-process full run writes its platform and Bun line's row of the memory base
@@ -74,7 +74,7 @@ full run. A near miss names the flag when exactly one is one edit away.
   --unit <spec.json> <out.json>    this process is one unit a suite handed out; runs no suite (passed by a run to a process it starts)
 ```
 
-The whole run can also be cut into shards and merged, which is how CI runs it:
+You can also split a local run into shards and merge their results.
 `bun selftest.ts --shard <i>/<n> --tally-out <file>` runs the suites dealt to
 shard `i` and writes what it ran, exiting 2 when green like `--only`. The deal
 is longest-first over the per-suite seconds in `tools/selftest_shards.base.json`
@@ -85,19 +85,11 @@ set that is not one run's shards each once (including shards that were dealt
 two different ways), runs the three suites that read the whole run, and prints
 the full run's summary and verdict; add `--shards-base [<file>]` and a green
 merge writes the base again from its own seconds (to `<file>`, or over the
-tracked base when none is named). CI's merge writes it and uploads it as the
-`selftest-shards-base` artifact, which is where the tracked base comes from.
-Never edit the base by hand. `--tally-out <file>` beside `--merge` writes the
-merged run's document — the commit every shard and the merge ran at, each
-shard's exit, the merge's exit and the census of every registered suite — which
-is what a release's `prepublishOnly` reads through `RIGC_PREPUBLISH_TALLY`
-(RELEASING.md, *Publishing*).
-`RIGC_SHARD` and `RIGC_TALLY_OUT` name the same two values through the
-environment. The six shards side by side and their merge are
-`.github/workflows/selftest-shards.yml`, which `ci.yml` calls on every change
-and `release.yml` calls on the tag it publishes; `ci.yml`'s `test` job — the
-check a pull request has to pass — reads that merge's verdict. On a machine you share, run the shards one after another, not
-together: each is a whole process with its own memory high-water.
+tracked base when none is named). Generate the base with the merge command.
+`--tally-out <file>` beside `--merge` records the commit, the shard and merge
+exit codes and the census of every registered suite. `RIGC_SHARD` and
+`RIGC_TALLY_OUT` are the corresponding environment variables. On a shared
+machine, run the shards one after another to limit peak memory use.
 
 Inside a suite, independent units run concurrently: `render-hashes`' eight
 `render_hashes.ts` runs and two batches of its CLI runs, `packer`'s packs by
@@ -149,8 +141,7 @@ half of its platform's entry — each suite's largest child over the shard
 documents and the merge's own suites, at the `--jobs` they ran at, which every
 process that measured a child must agree on — and leaves the parent's
 high-water, which only a one-process run can read (`--memory-base` under
-`--merge` stays refused). CI's merge writes it on every run and uploads it as
-the `selftest-memory-base` artifact.
+`--merge` stays refused).
 
 Who writes which figure, and when (issue #1166): **noise never moves a tracked
 children's figure.** Both writers keep every tracked figure whatever the run
@@ -221,7 +212,7 @@ installs packages, so it needs a network:
 bun run smoke        # pack, install into an empty directory, build a rig from the install
 ```
 
-CI runs it too, in its own job. Reach for it before pushing anything that touches
+Run it before pushing anything that touches
 `files` in `package.json`, `bin/`, a runtime `import` that crosses a directory,
 or the dependency — those are the changes a green checkout cannot see, because
 everything the tree runs is on disk and only what `files` names reaches the
@@ -266,7 +257,7 @@ the tarball runs* is the argument.
   in the same pull request.** `tools/emit_hashes.base.json` records, hash by
   hash, the Spine files every `gallery/<name>/` build writes (the skeleton and
   the atlas, which are the same bytes on every machine), and five selftest gates hold
-  the tree to it on every run, CI included — so a moved build is red on your
+  the tree to it on every run — so a moved build is red on your
   branch until the file moves with it, and `EH06` names the row, the file and the
   command. That command is `bun tools/emit_hashes.ts base`; run it, commit the
   file, and say in the pull request which rows changed and why

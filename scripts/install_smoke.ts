@@ -12,11 +12,7 @@
  * nothing ran at all, and **3** the registry never served the version inside
  * `--wait`, which says nothing about the package. See *The wait* below.
  *
- * Nothing else in this repository asks that question. `prepublishOnly` gates the
- * SOURCE TREE, `CUR16` reads
- * the relative imports of shipped modules, and `release.yml` publishes and never
- * installs. Each of those is a fact about a list; this is the fact about a
- * program — `npm pack`, `npm install` into an empty directory, and a real build:
+ * This checks the actual installation through `npm pack`, a clean install and a build,
  * compile, the round trip through `spine-core`, and files on disk.
  *
  * 🔒 **Nothing under this repository is on the fixture's path at run time.** The
@@ -84,7 +80,7 @@
  *
  * ## Why `scripts/` and not `tools/`
  *
- * It does not ship: it runs from a checkout, in CI and from `bun run smoke`, and
+ * It does not ship: it runs from a checkout with `bun run smoke`, and
  * `scripts/fetch-examples.sh` is the standing example of exactly that. Both
  * directories are inside `bun run typecheck` — `tsconfig.json`'s `include` names
  * every `.ts` under `scripts/` as well as under `tools/` — and inside `bun run
@@ -3383,12 +3379,7 @@ function main(): number {
   // in a tarball this tree packs, so a run that was given one and read none
   // would print a confirmation nobody took.
   //
-  // ⚖️ `--alias` is repeated, once per name, rather than one flag holding a
-  // list (issue #1347). Every other flag here is `--name value`, read by the
-  // same index walk, and a repeated flag keeps that shape: each alias stays
-  // the one token after its own `--alias`, which is how release.yml's calls
-  // are read back by CUR122 and how the by-hand line below is spelled, and a
-  // call written before the second alias existed still means what it meant.
+  // Each alias takes its own --alias flag.
   const aliases: string[] = [];
   for (let at = argv.indexOf('--alias'); at !== -1; at = argv.indexOf('--alias', at + 1)) {
     const value = argv[at + 1];

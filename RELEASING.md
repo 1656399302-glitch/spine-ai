@@ -1,8 +1,12 @@
 # Releasing
 
+> **Historical upstream process.** This checkout has no GitHub Actions workflows
+> or npm prepublish hook. Tag pushes do not publish packages. For local checks
+> see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 The cut is a deliberate tag push (`vX.Y.Z`) on a commit on `main` whose
 `package.json` already carries `X.Y.Z`. Everything after that tag push is
-[`.github/workflows/release.yml`](.github/workflows/release.yml),
+`.github/workflows/release.yml`,
 and no npm credential exists on any machine — the publish authenticates to the
 registry over OIDC (npm trusted publishing), so there is no token to leak and no
 2FA prompt to answer. See [Publishing](#publishing).
@@ -30,8 +34,8 @@ Releases are not opened by a bot on every push to `main`:
 
 ### Squash commit grammar
 
-[`.github/workflows/squash-text.yml`](.github/workflows/squash-text.yml) runs
-[`scripts/commit_parse.ts`](scripts/commit_parse.ts) on every pull request when
+`.github/workflows/squash-text.yml` runs
+`scripts/commit_parse.ts` on every pull request when
 it is opened, pushed to, reopened or **edited**. It assembles the text the squash
 will write and parses it with `@conventional-commits/parser`, refusing by line,
 column and the line itself when a commit message or pull request title is not
@@ -1392,7 +1396,7 @@ v0.20.2 — were taken **by hand, after the cut**, and the tree recorded neither
 which is the `✅ applied` antipattern with a release attached to it.
 
 **The gate is the `installs` job in
-[`ci.yml`](.github/workflows/ci.yml)**, on every pull request and every push to
+`ci.yml`**, on every pull request and every push to
 `main`. It runs `bun run smoke` — [`scripts/install_smoke.ts`](scripts/install_smoke.ts) —
 which packs a tarball out of the branch, installs it into an **empty** directory
 that has a `package.json` of its own, and runs it in three phases (issue
@@ -1550,7 +1554,7 @@ question and not this one; and a green run is one platform's answer, the runner'
 
 🖥️ **Which platforms answer.** The `installs` gate is one Linux runner on the
 Bun the action resolves that day. Beside it, the `installs-matrix` job in
-[`ci.yml`](.github/workflows/ci.yml) runs the same `bun run smoke` across a
+`ci.yml` runs the same `bun run smoke` across a
 macOS runner and a Windows runner ([#1214](https://github.com/rig-c/core/issues/1214)),
 each on the Bun the action resolves that day. It is not a required check. A red
 macOS or Windows leg names a platform the package does not yet install and run
@@ -1559,7 +1563,7 @@ declared rather than tested in CI: older `1.4.x` releases are untested until an
 issue reports one ([#1570](https://github.com/rig-c/core/issues/1570)).
 
 ⚖️ **The registry half is a confirmation, not the gate**, and it is the last step
-of [`release.yml`](.github/workflows/release.yml): after the publish it waits for
+of `release.yml`: after the publish it waits for
 the registry to serve the new version — its packument, and then the tarball
 behind it — and runs the same script with `--source registry` on those bytes. It answers the one thing the gate cannot reach — the
 artifact people actually receive — and it is not the gate for the reason this

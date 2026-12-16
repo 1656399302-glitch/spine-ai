@@ -97,18 +97,15 @@
     "explain": "bun cli.ts explain",
     "selftest": "bun selftest.ts",
     "smoke": "bun scripts/install_smoke.ts",
-    "verify:nova": "bun scripts/verify_nova.ts",
     "hooks": "([ -e .git ] && [ -f .githooks/pre-commit ] && [ \"$(git config --get core.hooksPath 2>/dev/null)\" != .githooks ] && git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks >/dev/null 2>&1 || true)",
     "typecheck": "bun run hooks && bunx tsc --noEmit",
     "typecheck:runs": "bunx tsc --noEmit -p tsconfig.runs.json",
     "lint": "bun run hooks && bunx eslint .",
     "fetch-examples": "bash scripts/fetch-examples.sh",
     "bench:usage": "bun bench/count_features.ts",
-    "viewer": "vite --config viewer/vite.config.ts",
-    "prepublishOnly": "bun scripts/prepublish_gate.ts"
+    "viewer": "vite --config viewer/vite.config.ts"
   },
   "devDependencies": {
-    "@conventional-commits/parser": "0.4.1",
     "@esotericsoftware/spine-core": "4.3.13",
     "@types/bun": "^1.4.0",
     "eslint": "10.9.0",

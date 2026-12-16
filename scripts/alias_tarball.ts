@@ -14,13 +14,11 @@
  * says which name is which and why.
  *
  * `pack` writes the alias tarball into `--out` and prints its path as the last
- * line of stdout, which is what each of `release.yml`'s alias steps hands to
- * its `npm publish`. It packs this tree (or takes `--tarball`), extracts the
+ * line of stdout. It packs this tree (or takes `--tarball`), extracts the
  * result, rewrites the one `"name": …` line of the extracted `package.json`,
  * packs the extraction again, and refuses to print a path unless `compare`
  * then reads the two tarballs as identical but for that line. Nothing is
- * written inside the repository: the tree the publish step and the
- * confirmation read is the tree that was gated.
+ * written inside the repository.
  *
  * `compare` is the same reading on its own, for any two tarballs: the same set
  * of paths, every file byte-identical, and `package/package.json` identical
@@ -34,15 +32,7 @@
  * file by file, and a difference is named by path, both sizes and the first
  * byte at which they part.
  *
- * 🔒 **The alias publish runs no lifecycle script, and that is why it is sound
- * rather than a gap.** `npm publish <tarball>` runs none — `prepublishOnly`
- * exists only for a publish from a directory — and the gate cannot be run a
- * second time in a way that means anything: renaming the package in the
- * checked-out tree leaves it modified, which the tally reader refuses
- * (`TALLY_DIRTY`), so a second gated publish would run the whole selftest
- * again on a tree that is no longer the commit the gate ran at. The alias is
- * instead packed from that commit after its own gated publish, in the same
- * job, and `compare` holds it to that tarball before the path is printed.
+ * Compare the packed alias locally before distributing it.
  *
  * Exit codes: **0** the alias was written (`pack`) or the two tarballs carry
  * the same content but for the name (`compare`); **1** they do not, each
@@ -63,10 +53,7 @@ const ROOT = resolve(import.meta.dir, '..');
  * The other names the package is published under, each an alias carrying the
  * same files: `rig-c`, the convenience unscoped name (issue #1258), and
  * `spine-rigc`, the one every version up to 2.20.4 shipped under (issue #1258).
- * Not in `package.json`, which names the package once (`@rig-c/core`); this is
- * the one place in the tree that names the aliases for a program to read, and
- * `CUR122` holds `release.yml`'s publish steps and every confirmation call to
- * exactly this list — one dropped from either is red.
+ * This list supplies the supported aliases for local package checks.
  *
  * ⚠️ `@rig-c/core` is the whole package under the scope, not the posing-core
  * entry `rig-c/core` (an `exports` key of this package, which is
