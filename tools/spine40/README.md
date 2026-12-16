@@ -2,7 +2,7 @@
 
 在 core 仓库根目录运行 `npm run spine40 -- …`。这个入口使用独立的 Spine 4.0 运行时，输出供 spine-unity 4.0 加载的 JSON、图集和纹理。原有 `rigc build`、`ingest` 和 npm 发布包仍以 4.3 为目标。工具随仓库源码提供。
 
-Codex 可使用 [`$spine40-animation`](../../.agents/skills/spine40-animation/SKILL.md) 完成素材分析、动作设计、绑定、穿帮修复与交付。已有双版本输出可直接运行[交付审计示例](../../.agents/skills/spine40-animation/references/verification.md#双版本成品审计)。
+Codex 可使用 [`$spine40-animation`](../../.agents/skills/spine40-animation/SKILL.md) 按素材结构、运动约束和播放方式设计并制作骨骼动画。可对一套运行时文件或完整双版本输出运行[成品审计](../../.agents/skills/spine40-animation/references/verification.md#成品审计)。
 
 ## 首次安装和试跑
 
