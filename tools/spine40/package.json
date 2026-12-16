@@ -1,0 +1,21 @@
+{
+  "name": "rigc-spine40-local",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test test",
+    "refresh": "node vendor/refresh.mjs"
+  },
+  "dependencies": {
+    "bun": "1.4.5",
+    "fflate": "0.8.2",
+    "maxrects-packer": "3.0.0",
+    "pngjs": "7.0.0",
+    "spine40-runtime": "npm:@esotericsoftware/spine-core@4.0.31",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.6.2"
+  }
+}

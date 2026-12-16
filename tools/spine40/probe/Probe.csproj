@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <DefineConstants>IS_UNITY</DefineConstants>
+    <NuGetAudit>false</NuGetAudit>
+    <Spine40Dir Condition="'$(Spine40Dir)'==''">../.local/spine-csharp</Spine40Dir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Spine40Dir)/**/*.cs" Exclude="$(Spine40Dir)/obj/**;$(Spine40Dir)/bin/**" />
+  </ItemGroup>
+</Project>

@@ -4,8 +4,7 @@
 why.** Spine data is locked to the editor generation that exported it — 3.8, 4.0, 4.1,
 4.2, 4.3 — and rigc emits and reads 4.3. This page is the public statement of the
 policy that governs everything else: how a generation is detected, what happens to a
-file from another one, how such a file reaches rigc, and what is deliberately not in
-this tree.
+file from another one, how such a file reaches rigc, and what the published compiler excludes.
 
 ---
 
@@ -177,17 +176,24 @@ distance from the export back to the source is the editor's.
 
 ## 5. What rigc does not do, and why
 
-- **Reading pre-4.3 data with that generation's own defaults** is not in the tree. It
+- **Reading pre-4.3 data with that generation's own defaults** is outside the published compiler. It
   needs the per-generation table rule 3 describes — key renames, array shapes and every
   `getValue(map, key, default)` default, extracted by machine from each branch's
   `SkeletonJson` — and rigc links one `spine-core`, the 4.3.13 this package pins. So
   `ingest` names what a 4.3 reader loses instead of applying defaults it would have to
   type by hand.
-- **A conversion utility, and the cross-generation pose oracle that gates it**, are not
-  in the tree either. Rule 2 says data is not converted in order to be played, and rule 4
-  says a converter is trusted only where the oracle passes — so the editor, run with the
-  data's own generation, is the migration path. The pose measurements §4 points at come
-  from a tool outside rigc, not from a command of this one.
+- **The published compiler has no general conversion command.** Section 4 describes
+  the editor migration path for third-party files.
+
+### Checkout companion for Unity
+
+The separate `npm run spine40` command in a checkout builds a restricted subset of
+rigc's packed output for Spine 4.0. Its build-time comparison poses the original
+with 4.3 and both delivered variants with 4.0 at matching times, including setup
+and clip endpoints. A mismatch blocks delivery. The two native 4.0 recipes have
+no 4.3 source and use the 4.0 reader directly. The companion keeps its dependencies
+and runtime outside the published compiler. See `tools/spine40/README.md` in the
+checkout for the supported subset, tolerances, diagnostics and C# checks.
 
 ## 6. Where the policy is canonical
 

@@ -91,6 +91,7 @@
     "access": "public"
   },
   "scripts": {
+    "spine40": "tools/spine40/node_modules/.bin/bun tools/spine40/main.mjs",
     "build": "bun cli.ts build",
     "validate": "bun cli.ts validate",
     "explain": "bun cli.ts explain",
