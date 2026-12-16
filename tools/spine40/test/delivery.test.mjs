@@ -43,6 +43,10 @@ test('walk retains ordered IK, closes the loop and ships both Unity variants', (
   expect(doc.ik.map((v) => v.order)).toEqual([0, 1]);
   expect(doc.constraints).toBeUndefined();
   const report = json(join(out, 'verification.json'));
+  expect(report.atlas.regionFill).toBeGreaterThan(0.9);
+  expect(report.atlas.reservedFill).toBeLessThanOrEqual(1);
+  expect(report.atlas.rgbaBytes).toBeLessThan(1024 * 1024 * 4);
+  expect(report.atlas.warnings).toEqual([]);
   for (const [tag, dir] of [
     ['PMA', 'Unity'],
     ['Straight', 'UnityLinear'],

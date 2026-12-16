@@ -1,3 +1,4 @@
+import { auditPage } from './pack.mjs';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -7,30 +8,11 @@ import { checkShapes } from './convert.mjs';
 import { load40, verify, measureSeams } from './runtime.mjs';
 import { review } from './review.mjs';
 
-function pages(page, passes) {
-  const { width, height } = page;
-  const data = Buffer.from(page.data);
-  if (data.length !== 4 * width * height) throw Error('Invalid page length');
-  const pm = Buffer.from(data);
-  let good = new Uint8Array(width * height);
-  for (let i = 0; i < good.length; i++) {
-    good[i] = data[4 * i + 3] > 0;
-    for (let c = 0; c < 3; c++) pm[4 * i + c] = Math.round((data[4 * i + c] * data[4 * i + 3]) / 255);
-  }
-  for (let pass = 0; pass < passes; pass++) {
-    const next = good.slice();
-    for (let p = width + 1; p < good.length - width - 1; p++) {
-      if (good[p]) continue;
-      for (const q of [p - 1, p + 1, p - width, p + width])
-        if (good[q]) {
-          for (let k = 0; k < 3; k++) data[4 * p + k] = data[4 * q + k];
-          next[p] = 1;
-          break;
-        }
-    }
-    good = next;
-  }
-  return [pm, data];
+function premultiply(pixels) {
+  const pm = Buffer.from(pixels);
+  for (let i = 0; i < pm.length; i += 4)
+    for (let c = 0; c < 3; c++) pm[i + c] = Math.round((pm[i + c] * pm[i + 3]) / 255);
+  return pm;
 }
 export function read40(file) {
   const doc = JSON.parse(readFileSync(file, 'utf8'));
@@ -60,11 +42,12 @@ function probe(dir, path, data, config, bg, video) {
   return JSON.parse(execFileSync('dotnet', args, { encoding: 'utf8' }));
 }
 export async function deliver(input, out, tmp, opts) {
-  const { json, page, name, source, bleed, background, checks = {} } = input;
+  const { json, page, name, source, originalPage, background, checks = {} } = input;
   const doc = JSON.parse(json);
   checkShapes(doc);
   const { width, height, regions } = page;
-  const [pm, straight] = pages(page, bleed);
+  const straight = page.data,
+    pm = premultiply(straight);
   const report = { name, checks, variants: {}, csharp: null };
   for (const [variant, tag, data, pma] of [
     ['Unity', 'PMA', pm, true],
@@ -90,7 +73,11 @@ export async function deliver(input, out, tmp, opts) {
     for (const [key, val] of Object.entries(files)) writeFileSync(join(dir, key), val);
     const runtime = read40(join(dir, name + '.json'));
     if (runtime.atlas.pages[0].pma !== pma) throw Error(tag + ' incorrect PMA flag');
-    report.variants[tag] = verify(runtime, { loop: opts.loop, anchors: checks.anchors, source });
+    const metrics = auditPage(runtime, page, pma);
+    if (pma) report.atlas = metrics;
+    else if (JSON.stringify(metrics) !== JSON.stringify(report.atlas))
+      throw Error('Atlas metrics disagree across variants');
+    report.variants[tag] = verify(runtime, { loop: opts.loop, anchors: checks.anchors, source, originalPage });
     const zip = zipSync(files, { level: 6, mtime: new Date(2000, 0, 1) });
     const unpacked = unzipSync(zip);
     for (const [key, val] of Object.entries(files))
@@ -113,7 +100,7 @@ export async function deliver(input, out, tmp, opts) {
     report.review = await review(join(out, 'UnityLinear', name + '.json'), join(out, 'Review'));
   }
   writeFileSync(join(out, 'verification.json'), JSON.stringify(report, null, 2));
-  return report.variants.PMA;
+  return { ...report.variants.PMA, atlas: report.atlas };
 }
 export function seams(file, anim, slots, times) {
   const runtime = read40(file);

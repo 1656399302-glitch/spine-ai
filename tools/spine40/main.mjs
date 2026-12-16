@@ -1,3 +1,4 @@
+import { atlasStats } from './lib/pack.mjs';
 import { mkdirSync, mkdtempSync, renameSync, rmSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -82,6 +83,8 @@ async function run(out, tmp) {
           '--motion',
           resolve(v.motion),
           '--pack',
+          '--page-edges',
+          'free',
           '--out',
           dir,
         ],
@@ -151,7 +154,10 @@ async function main() {
   }
   if (v.checks && command !== 'build') throw Error('--checks requires build');
   if (v.bounds && command !== 'check') throw Error('--bounds requires check');
-  if (command === 'check') return verify(read40(input(1)[0]), { loop: !!v.loop, bounds: v.bounds });
+  if (command === 'check') {
+    const runtime = read40(input(1)[0]);
+    return { ...verify(runtime, { loop: !!v.loop, bounds: v.bounds }), atlas: atlasStats(runtime) };
+  }
   if (!v.out) throw Error('Expected --out NEW_DIR');
   const out = resolve(v.out);
   if (existsSync(out)) throw Error('Refusing existing output ' + out);

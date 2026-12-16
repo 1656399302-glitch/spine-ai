@@ -136,7 +136,10 @@ function signs(piece) {
 }
 // Check the end without wrapping. For compiled rigc inputs, also visit the original
 // with rigc's official 4.3 poser on precisely the same clock.
-export function verify(runtime, { source, loop = false, anchors = [], fps = 120, bounds = false } = {}) {
+export function verify(
+  runtime,
+  { source, originalPage, loop = false, anchors = [], fps = 120, bounds = false } = {},
+) {
   const { data } = runtime,
     sk = new S.Skeleton(data);
   const setup = sample(sk, null, 0, -1);
@@ -163,11 +166,23 @@ export function verify(runtime, { source, loop = false, anchors = [], fps = 120,
       throw Error(label + ' visible draw count mismatch');
     for (const [i, draw] of f.pieces.filter((d) => d.tint[3] > 0).entries()) {
       const other = pieces[i];
+      // Placement changes absolute UVs. Undo the move in pixel space before
+      // comparing to the original 4.3 page, keeping the same UV tolerance.
+      const r = draw.attachment.region;
+      const old = originalPage?.regions.get(r.name);
+      if (originalPage && !old) throw Error('Missing source region ' + r.name);
+      const sourceUV = (v, j) =>
+        !old
+          ? v
+          : j % 2
+            ? (v * r.page.height - r.y + old.y) / originalPage.height
+            : (v * r.page.width - r.x + old.x) / originalPage.width;
+
       if (
         !other ||
         other.slot !== draw.slot ||
         other.uvs.length !== draw.uvs.length ||
-        draw.uvs.some((v, j) => Math.abs(v - other.uvs[j]) > 1e-5)
+        draw.uvs.some((v, j) => Math.abs(sourceUV(v, j) - other.uvs[j]) > 1e-5)
       )
         throw Error(label + ' UV or slot mismatch ' + draw.slot);
     }

@@ -1,3 +1,4 @@
+import { pack, cut } from '../lib/pack.mjs';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
@@ -5,37 +6,23 @@ export function conch(first, second) {
   const pics = [first, second].map((p) => PNG.sync.read(fs.readFileSync(p)));
   if (pics[0].width !== 1003 || pics[0].height !== 994 || pics[1].width !== 1003 || pics[1].height !== 509)
     throw Error('Conch expects the 1003x994 and 1003x509 sheets in that order');
-  const page = new PNG({ width: 2048, height: 1024 });
-  page.data.fill(0);
-  let atlas = '';
   const tiles = {};
-  function tile(name, i, x, y, x2, y2, X, Y) {
-    let art = pics[i],
-      w = x2 - x,
-      h = y2 - y;
-    for (let j = -2; j < h + 2; j++)
-      for (let k = -2; k < w + 2; k++) {
-        let s = (x + Math.max(0, Math.min(w - 1, k)) + (y + Math.max(0, Math.min(h - 1, j))) * art.width) * 4,
-          t = (X + k + (Y + j) * 2048) * 4;
-        for (let c = 0; c < 3; c++) page.data[t + c] = art.data[s + c];
-        page.data[t + 3] = art.data[s + 3];
-      }
-    atlas += name + '\n  bounds: ' + [X, Y, w, h] + '\n';
-    tiles[name] = { x, y, w, h };
+  function tile(name, i, x, y, x2, y2) {
+    tiles[name] = cut(name, pics[i], x, y, x2 - x, y2 - y);
   }
-  tile('Fan', 0, 673, 348, 870, 984, 4, 4);
-  tile('Home', 0, 0, 410, 670, 994, 209, 4);
-  tile('Smile', 0, 0, 0, 321, 340, 4, 650);
-  tile('Spark', 0, 322, 68, 665, 410, 334, 650);
-  tile('Conch', 0, 667, 0, 1003, 346, 687, 650);
-  tile('Arm', 1, 327, 194, 609, 509, 889, 4);
-  tile('ReefA', 1, 0, 20, 239, 170, 889, 330);
-  tile('ReefB', 1, 784, 0, 1001, 148, 889, 490);
-  tile('EyeA', 1, 611, 303, 756, 508, 1181, 4);
-  tile('EyeB', 1, 785, 148, 1002, 307, 1181, 219);
-  tile('IrisA', 1, 240, 27, 324, 99, 1181, 390);
-  tile('IrisB', 1, 240, 99, 324, 170, 1181, 473);
-  tile('Pearl', 1, 610, 258, 652, 302, 1181, 554);
+  tile('Fan', 0, 673, 348, 870, 984);
+  tile('Home', 0, 0, 410, 670, 994);
+  tile('Smile', 0, 0, 0, 321, 340);
+  tile('Spark', 0, 322, 68, 665, 410);
+  tile('Conch', 0, 667, 0, 1003, 346);
+  tile('Arm', 1, 327, 194, 609, 509);
+  tile('ReefA', 1, 0, 20, 239, 170);
+  tile('ReefB', 1, 784, 0, 1001, 148);
+  tile('EyeA', 1, 611, 303, 756, 508);
+  tile('EyeB', 1, 785, 148, 1002, 307);
+  tile('IrisA', 1, 240, 27, 324, 99);
+  tile('IrisB', 1, 240, 99, 324, 170);
+  tile('Pearl', 1, 610, 258, 652, 302);
 
   const P = 3,
     origin = [230.5, 200],
@@ -567,7 +554,6 @@ export function conch(first, second) {
   return {
     name: 'ConchReward',
     json: JSON.stringify(doc, (k, v) => (typeof v === 'number' ? round(v) : v), 2) + '\n',
-    page: { ...page, regions: atlas },
-    bleed: 6,
+    page: pack(Object.values(tiles), 6),
   };
 }

@@ -545,5 +545,5 @@ export function sprint(dir) {
   };
   let json = JSON.stringify(doc, (k, v) => (typeof v === 'number' ? +v.toFixed(6) : v));
 
-  return { json, page: pack(layers, L, 2048), name: 'SprintPack', bleed: 4 };
+  return { json, page: pack(layers.map((id) => L[id])), name: 'SprintPack' };
 }

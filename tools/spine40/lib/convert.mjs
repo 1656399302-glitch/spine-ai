@@ -1,3 +1,5 @@
+import { parseAtlasText } from '../../../src/atlas.ts';
+import { cut, pack } from './pack.mjs';
 import { createHash } from 'node:crypto';
 import { spineGeneration } from '../../../src/generation.ts';
 import { spinePoser, loadPosable } from '../../../src/render.ts';
@@ -115,14 +117,19 @@ export function compiled(dir, name) {
     throw Error('Require a single straight-alpha packed skeleton.png');
   const json = JSON.stringify(lower(JSON.parse(read(jsonPath))));
   const source = spinePoser(loadPosable(jsonPath, atlasPath, dir).data);
-  return {
-    json,
-    name,
-    source,
-    page: {
-      ...PNG.sync.read(read(join(dir, 'skeleton.png'))),
-      regions: text.slice(text.indexOf('pma: false\n') + 11),
-    },
-    bleed: 4,
+  const original = parseAtlasText(text).pages[0];
+  const png = PNG.sync.read(read(join(dir, 'skeleton.png')));
+  if (original.width !== png.width || original.height !== png.height)
+    throw Error('Source PNG dimensions disagree with atlas');
+  const tiles = original.regions.map((r) => {
+    if (r.degrees || r.offsetX || r.offsetY || r.originalWidth !== r.width || r.originalHeight !== r.height)
+      throw Error('Expected untrimmed, unrotated rigc region ' + r.name);
+    return cut(r.name, png, r.x, r.y, r.width, r.height);
+  });
+  const originalPage = {
+    width: png.width,
+    height: png.height,
+    regions: new Map(original.regions.map((r) => [r.name, r])),
   };
+  return { json, name, source, originalPage, page: pack(tiles) };
 }
