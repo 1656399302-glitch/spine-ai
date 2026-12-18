@@ -1,0 +1,4 @@
+interface:
+  display_name: "视频重建 Spine 骨骼动画"
+  short_description: "从无分层视频提取部件、重建动作，检查遮挡穿帮与循环接缝并交付 Spine"
+  default_prompt: "使用 $video-to-spine 分析这段视频，在没有 PSD 的情况下重建骨骼动画，检查遮挡与循环衔接，交付 Unity 可用的 Spine 4.0 资产。"
