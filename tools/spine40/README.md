@@ -21,6 +21,8 @@ npm run spine40 -- check tools/spine40/out/Demo/Unity/Walker.json --loop --bound
 
 ## 交付给 Unity
 
+新建 UI 和视频配方时，给 `createRig` 显式传 `origin: 'center'` 并将返回的 `bounds` 展开到骨架头部。旧配方省略参数时仍使用底边中点。见[居中与回读](../../.agents/skills/spine40-animation/references/core.md#居中与回读)。
+
 | 文件 | 用途 |
 | --- | --- |
 | `Unity/` 和 `*-Spine4.0-PMA.zip` | 预乘 Alpha，适用于配置为 PMA 的材质 |

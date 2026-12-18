@@ -5,10 +5,16 @@ export function createRig({
   duration: D,
   width: W,
   height: H,
+  origin = 'bottom',
   images: L,
   profiles = {},
   adjust = (_id, x, y) => [x, y],
 }) {
+  // Preserve the bind space of existing recipes. New UI recipes opt into the canvas centre.
+  if (origin !== 'bottom' && origin !== 'center')
+    throw Error('createRig origin: expected "center" or "bottom", got ' + String(origin));
+  const pivot = [W / 2, origin === 'center' ? H / 2 : H];
+  const bounds = { x: -pivot[0], y: cropToSpineY(H, pivot[1]), width: W, height: H };
   const rad = Math.PI / 180,
     T = Math.PI * 2;
   const sin = (x) => Math.sin(x * T),
@@ -45,7 +51,7 @@ export function createRig({
   function bone(name, parent, xy, fn, count = 12) {
     if (P[name]) throw Error(name);
     if (parent && !P[parent]) throw Error(name + ': missing parent ' + parent);
-    let [x, y] = P[parent] || [W / 2, H];
+    const [x, y] = P[parent] || pivot;
     P[name] = xy;
     bones.push({ name, parent, x: xy[0] - x, y: cropToSpineY(xy[1], y) });
     if (fn) {
@@ -73,7 +79,7 @@ export function createRig({
     }
     return name;
   }
-  bone('root', undefined, [W / 2, H]);
+  bone('root', undefined, pivot);
   // Local mesh weights for expressions in the unsplit head paintings.
   const details = {};
   function detail(id, name, parent, X, Y, rx, ry, fn, n = 30) {
@@ -517,6 +523,7 @@ export function createRig({
   }
 
   return {
+    bounds,
     bone,
     part,
     curve,

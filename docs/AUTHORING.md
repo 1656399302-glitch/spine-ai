@@ -23,6 +23,9 @@ that can see that, and a run that skips it has verified nothing about the motion
 - Formats and CLI reference: this guide, starting with [§0](#0-the-loop)
 - The rig spec's own source-level documentation: [`src/rig.ts`](../src/rig.ts)
 - The motion spec and emitted shapes: [`src/types.ts`](../src/types.ts)
+- The checkout-only Spine 4.0 recipe helper accepts `origin: 'center'` or `'bottom'` (legacy default).
+  Use its returned `bounds` in the skeleton header. Other names fail in `createRig`.
+  This option belongs to the helper and is outside the rig spec and CLI.
 - What the motion spec's own parser proves, and which refusals it deliberately
   leaves to compile time: [`src/motion.ts`](../src/motion.ts)
 - What the Spine 4.3 format holds, field by field: `docs/SPEC_COVERAGE.md` — 🚫 **not
